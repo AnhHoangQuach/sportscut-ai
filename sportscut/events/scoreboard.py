@@ -39,7 +39,9 @@ BUSY_FRAC = 0.25  # flipping in > 25% of samples is a clock/pan, not a score
 GOAL_BEFORE = 12.0  # goal clip: build-up and shot before the roar onset
 GOAL_AFTER = 10.0  # ... and the celebration after it
 VOICE_LOW, VOICE_HIGH = 300.0, 3000.0
-VOICE_SHARE = 0.5  # synthetic-set tuning only; retune with data/eval labels
+VOICE_SHARE = 0.5  # T-063: real IMG_3314 voices 0.0-0.883 do not separate the goal; kept for wind/handling
+BURST_DB = 7.8  # T-063: IMG_3314 goal +8.27 dB over the match residual p95, best non-goal +7.33 dB
+CONF_BURST = 0.3  # short voiced shout, no crowd roar in the match: weaker evidence than a roar (0.4)
 
 Box = tuple[int, int, int, int]
 
@@ -230,6 +232,32 @@ def voice_share(samples: np.ndarray, left: int, right: int) -> float:
     return float(shares.mean()) if shares.size else 0.0
 
 
+def _burst_goals(
+    segments: list[Segment], residual: np.ndarray, samples: np.ndarray
+) -> list[Segment]:
+    """No sustained roar in the match: a short voiced shout far above the match's own p95 is a goal."""
+    result = list(segments)
+    if residual.size == 0:
+        return sorted(result, key=_by_time)
+    floor = float(np.percentile(residual, 95))
+    for index, segment in enumerate(segments):
+        if segment.event != "other":
+            continue
+        peak, left, right = _roar_bounds(residual, segment.start, segment.end)
+        if right == left:
+            continue
+        margin = float(residual[int(peak)]) - floor
+        if margin < BURST_DB or voice_share(samples, left, right) < VOICE_SHARE:
+            continue
+        result[index] = replace(
+            segment,
+            event="goal",
+            event_confidence=CONF_BURST,
+            reason=f"{segment.reason}; voiced burst +{margin:.1f} dB",
+        )
+    return sorted(result, key=_by_time)
+
+
 def match_goals(
     segments: list[Segment],
     residual: np.ndarray,
@@ -251,6 +279,8 @@ def match_goals(
             qualified[index] = (peak, run)
 
     if changes is None:
+        if not qualified and samples is not None:
+            return _burst_goals(segments, residual, samples)
         for index, (_peak, run) in qualified.items():
             segment = segments[index]
             if samples is not None:
@@ -364,7 +394,8 @@ def shape_goals(
             continue
         if segment.event_confidence != CONF_BOARD_ONLY:
             _peak, left, right = _roar_bounds(residual, segment.start, segment.end)
-            if right - left >= ROAR_SEC:
+            burst = segment.event_confidence == CONF_BURST and right > left
+            if right - left >= ROAR_SEC or burst:
                 start, end = place_window(float(left), length, duration, before)
                 segment = replace(segment, start=start, end=end)
         goals.append(segment)

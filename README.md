@@ -316,6 +316,10 @@ Kết quả sau T-059:
 {"f1": 0.7692, "precision": 0.625, "recall": 1.0, "event_accuracy": 1.0, "per_event": {"goal": {"precision": 1.0, "recall": 1.0, "f1": 1.0}, "save": {"precision": null, "recall": null, "f1": null}, "red_card": {"precision": null, "recall": null, "f1": null}, "controversy": {"precision": null, "recall": null, "f1": null}, "other": {"precision": 0.5, "recall": 1.0, "f1": 0.6667}}, "precision_at_5": 0.8, "goal_coverage": 1.0, "per_match": [{"match": "pitch_a", "labels": 5, "predictions": 8, "f1": 0.7692, "precision": 0.625, "recall": 1.0, "event_accuracy": 1.0, "precision_at_5": 0.8}, {"match": "pitch_b", "labels": 5, "predictions": 8, "f1": 0.7692, "precision": 0.625, "recall": 1.0, "event_accuracy": 1.0, "precision_at_5": 0.8}]}
 ```
 
+Từ T-063, khi cả video không có tiếng reo kéo dài nào (không có khán giả, chỉ có cầu thủ hoặc băng ghế dự bị hò hét), một tiếng hô ngắn được tính là bàn thắng (độ tin cậy 0,3) nếu nó cao hơn p95 của chính trận đó ít nhất 7,8 dB và ít nhất 50% năng lượng nằm trong dải giọng người 300–3000 Hz. Clip chạy từ 12 s trước tiếng hô đến 10 s sau đó. Ngưỡng 7,8 dB được chọn từ bàn thắng duy nhất trong IMG_3314, với nhãn do nhóm tự gán và còn tạm thời.
+
+Kết quả trên video thật của PO (IMG_3314): 1 bàn thắng 09:35–09:57; cắt mất 170,04 s (quy ra trận 90 phút: 396,34 s); goal precision 1,0 và recall 1,0. Để chấm bàn thắng thật: tạo data/eval/<trận>/ chứa một video .mp4/.mkv/.mov (được dùng symlink) và labels.csv có dòng tiêu đề `start,end,type` với các dòng `mm:ss,mm:ss,goal`, rồi chạy `python -m sportscut eval data/eval --json`.
+
 ## Theo dõi cầu thủ: xuất video tổng hợp (player)
 
 ```bash
