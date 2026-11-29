@@ -60,3 +60,5 @@ Goal clips today keep the generic 12 s window (8 s before the loudness peak, 4 s
 - `docs/superpowers/specs/2026-11-23-t-014-tag-saves-using-whistle-detection-and-design.md`
 - `docs/superpowers/specs/2026-11-23-t-015-tag-red-cards-and-controversial-incidents-design.md`
 - `docs/superpowers/specs/2026-11-28-t-056-decode-the-audio-and-the-top-design.md`
+
+Updated by T-063: shape_goals also widens CONF_BURST goals (the T-063 voiced burst rule, run >= 1 s) to the onset window place_window(left, L, duration, before), i.e. 12 s before the shout onset to 10 s after it.
