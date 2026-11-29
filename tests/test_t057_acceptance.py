@@ -123,7 +123,7 @@ def test_ac7_ac9_phone_eval_cli_readme_and_decisions(phone):
     assert text.count("Kết quả sau T-057:") == 1 and text.count(marker) == 1
     assert text.index("Baseline đo trong T-055:") < text.index(marker) < text.index(PLAYER)
     hits = [l for l in (ROOT / "docs/superpowers/DECISIONS.md").read_text(encoding="utf-8").splitlines()
-            if "T-057 (R-010): phone eval after T-057" in l]
+            if l.startswith("- 2026-11-28 " + "T-057 (R-010): phone eval after T-057")]
     assert len(hits) == 1 and hits[0].endswith(block) and "phone eval baseline" not in hits[0]
 
 
