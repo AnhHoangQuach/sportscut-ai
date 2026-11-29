@@ -9,7 +9,8 @@ from pathlib import Path
 import numpy as np
 
 from sportscut.detect import loudness_residual, place_window
-from sportscut.media import extract_audio, probe_duration, sample_top_band
+from sportscut.events.spectrum import band_share
+from sportscut.media import SAMPLE_RATE, extract_audio, probe_duration, sample_top_band
 from sportscut.models import Segment
 
 EDGE_MIN = 40
@@ -37,6 +38,8 @@ SECONDS_PER_CHANGE = 600  # assumption: <= ~1 real score change per 10 minutes
 BUSY_FRAC = 0.25  # flipping in > 25% of samples is a clock/pan, not a score
 GOAL_BEFORE = 12.0  # goal clip: build-up and shot before the roar onset
 GOAL_AFTER = 10.0  # ... and the celebration after it
+VOICE_LOW, VOICE_HIGH = 300.0, 3000.0
+VOICE_SHARE = 0.5  # synthetic-set tuning only; retune with data/eval labels
 
 Box = tuple[int, int, int, int]
 
@@ -217,6 +220,16 @@ def roar(residual: np.ndarray, start: float, end: float) -> tuple[float, int]:
     return peak, right - left
 
 
+def voice_share(samples: np.ndarray, left: int, right: int) -> float:
+    """Mean 300-3000 Hz Hann band share over seconds [left, right)."""
+    if left >= right:
+        return 0.0
+    shares = band_share(
+        samples[left * SAMPLE_RATE : right * SAMPLE_RATE], VOICE_LOW, VOICE_HIGH
+    )
+    return float(shares.mean()) if shares.size else 0.0
+
+
 def match_goals(
     segments: list[Segment],
     residual: np.ndarray,
@@ -224,8 +237,10 @@ def match_goals(
     duration: float,
     min_len: float = 10,
     max_len: float = 30,
+    *,
+    samples: np.ndarray | None = None,
 ) -> list[Segment]:
-    """Match sustained-roar candidates to scoreboard changes."""
+    """Match sustained-roar candidates to scoreboard changes; with no board, a roar must be voiced."""
     result = list(segments)
     qualified: dict[int, tuple[float, int]] = {}
     for index, segment in enumerate(segments):
@@ -238,6 +253,10 @@ def match_goals(
     if changes is None:
         for index, (_peak, run) in qualified.items():
             segment = segments[index]
+            if samples is not None:
+                _p, left, right = _roar_bounds(residual, segment.start, segment.end)
+                if voice_share(samples, left, right) < VOICE_SHARE:
+                    continue  # wind / mic handling: stays the input 'other' segment
             result[index] = replace(
                 segment,
                 event="goal",
@@ -302,10 +321,11 @@ def tag_goals(
 ) -> list[Segment]:
     """Load media signals and classify goal segments."""
     duration = probe_duration(video)
-    residual = loudness_residual(extract_audio(video))
+    samples = extract_audio(video)
+    residual = loudness_residual(samples)
     changes = board_changes(video)
     tagged = match_goals(
-        list(segments), residual, changes, duration, min_len, max_len
+        list(segments), residual, changes, duration, min_len, max_len, samples=samples
     )
     return shape_goals(tagged, residual, duration, min_len, max_len)
 

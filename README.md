@@ -308,6 +308,14 @@ Kết quả sau T-058:
 {"f1": 0.7692, "precision": 0.625, "recall": 1.0, "event_accuracy": 1.0, "per_event": {"goal": {"precision": 0.6667, "recall": 1.0, "f1": 0.8}, "save": {"precision": null, "recall": null, "f1": null}, "red_card": {"precision": null, "recall": null, "f1": null}, "controversy": {"precision": null, "recall": null, "f1": null}, "other": {"precision": 0.6, "recall": 1.0, "f1": 0.75}}, "precision_at_5": 0.8, "goal_coverage": 1.0, "per_match": [{"match": "pitch_a", "labels": 5, "predictions": 8, "f1": 0.7692, "precision": 0.625, "recall": 1.0, "event_accuracy": 1.0, "precision_at_5": 0.8}, {"match": "pitch_b", "labels": 5, "predictions": 8, "f1": 0.7692, "precision": 0.625, "recall": 1.0, "event_accuracy": 1.0, "precision_at_5": 0.8}]}
 ```
 
+Từ T-059, khi không có bảng tỷ số đáng tin, một tiếng ồn kéo dài ≥ 6 giây chỉ được tính là bàn thắng nếu trung bình ít nhất 50% năng lượng trong suốt tiếng reo nằm trong dải 300–3000 Hz (giọng người); tiếng gió và tiếng cọ micro (tần số thấp hoặc dải rộng) giữ nhãn 'other'. Ngưỡng này mới chỉ chỉnh trên bộ dữ liệu tổng hợp và phải chỉnh lại khi có nhãn thật trong data/eval/.
+
+Kết quả sau T-059:
+
+```json
+{"f1": 0.7692, "precision": 0.625, "recall": 1.0, "event_accuracy": 1.0, "per_event": {"goal": {"precision": 1.0, "recall": 1.0, "f1": 1.0}, "save": {"precision": null, "recall": null, "f1": null}, "red_card": {"precision": null, "recall": null, "f1": null}, "controversy": {"precision": null, "recall": null, "f1": null}, "other": {"precision": 0.5, "recall": 1.0, "f1": 0.6667}}, "precision_at_5": 0.8, "goal_coverage": 1.0, "per_match": [{"match": "pitch_a", "labels": 5, "predictions": 8, "f1": 0.7692, "precision": 0.625, "recall": 1.0, "event_accuracy": 1.0, "precision_at_5": 0.8}, {"match": "pitch_b", "labels": 5, "predictions": 8, "f1": 0.7692, "precision": 0.625, "recall": 1.0, "event_accuracy": 1.0, "precision_at_5": 0.8}]}
+```
+
 ## Theo dõi cầu thủ: xuất video tổng hợp (player)
 
 ```bash

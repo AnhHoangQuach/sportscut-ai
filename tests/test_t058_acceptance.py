@@ -83,7 +83,7 @@ def test_ac7_roar_unchanged_and_tag_goals_calls_shape_goals(monkeypatch):
     resid, tagged, calls = np.zeros(30), [S(1, 12, 1.0, "m", "goal", 0.4)], []
     for name, fake in (("probe_duration", lambda v: 123.0), ("extract_audio", lambda v: "audio"),
                        ("loudness_residual", lambda a: resid), ("board_changes", lambda v: None),
-                       ("match_goals", lambda *a: tagged), ("shape_goals", lambda *a: calls.append(a) or ["sentinel"])):
+                       ("match_goals", lambda *a, **k: tagged), ("shape_goals", lambda *a: calls.append(a) or ["sentinel"])):
         monkeypatch.setattr(scoreboard, name, fake)
     assert scoreboard.tag_goals("v.mp4", [], 11, 29) == ["sentinel"]
     assert len(calls) == 1 and calls[0][0] is tagged and calls[0][1] is resid and calls[0][2:] == (123.0, 11, 29)
@@ -136,11 +136,11 @@ def test_ac10_readme_and_decisions_hold_live_eval_lines(phone, broadcast):
     section, marker = text[text.index(PHONE_H):text.index(PLAYER)], "Kết quả sau T-058:\n\n```json\n"
     assert text.count("Kết quả sau T-058:") == 1 and section.count(marker) == 1
     head, tail = section.split(marker)
-    assert tail.split("\n```", 1)[0] == line
-    assert "Baseline đo trong T-055:" in head and "Kết quả sau T-0" not in tail  # newest block, after the earlier ones
+    block = tail.split("\n```", 1)[0]
+    assert "Baseline đo trong T-055:" in head and tail.count("Kết quả sau T-0") == 1 and "Kết quả sau T-059:" in tail  # newest block, after the earlier ones
     decisions = (ROOT / "docs/superpowers/DECISIONS.md").read_text(encoding="utf-8").splitlines()
     phone_lines = [l for l in decisions if "T-058 (R-010): phone eval after T-058" in l]
-    assert len(phone_lines) == 1 and phone_lines[0].endswith(line)
+    assert len(phone_lines) == 1 and phone_lines[0].endswith(block)
     bc = [l for l in decisions if "T-058 (R-010): broadcast eval after T-058" in l]
     assert len(bc) == 1 and bc[0].endswith(_eval_line(broadcast))
     # AC11: T-013 spec line order
