@@ -26,6 +26,12 @@ class PipelineError(Exception):
     """The input video or options are invalid."""
 
 
+def tag_events(video, candidates: list, min_len: float = 10, max_len: float = 30) -> list:
+    """tag_goals -> tag_incidents -> tag_saves, exactly as run() applies them before select_segments."""
+    tagged = tag_goals(video, candidates, min_len=min_len, max_len=max_len)
+    return tag_saves(video, tag_incidents(video, tagged))
+
+
 def run(
     video: str | Path,
     out_dir: str | Path,
@@ -62,11 +68,7 @@ def run(
         candidates = find_highlights(
             video, top=None, min_len=min_len, max_len=max_len
         )
-        candidates = tag_goals(
-            video, candidates, min_len=min_len, max_len=max_len
-        )
-        candidates = tag_incidents(video, candidates)
-        candidates = tag_saves(video, candidates)
+        candidates = tag_events(video, candidates, min_len, max_len)
         segments = select_segments(candidates, top=top, events=events)
     except (MediaError, ValueError) as exc:
         raise PipelineError(str(exc)) from exc
