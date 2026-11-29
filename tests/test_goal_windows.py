@@ -106,7 +106,7 @@ def test_tag_goals_ends_with_shape_goals(monkeypatch):  # unit 10 (AC7)
     monkeypatch.setattr(scoreboard, "extract_audio", lambda video: "audio")
     monkeypatch.setattr(scoreboard, "loudness_residual", lambda audio: resid)
     monkeypatch.setattr(scoreboard, "board_changes", lambda video: None)
-    monkeypatch.setattr(scoreboard, "match_goals", lambda *args: tagged)
+    monkeypatch.setattr(scoreboard, "match_goals", lambda *args, **kwargs: tagged)
     monkeypatch.setattr(scoreboard, "shape_goals", lambda *args: calls.append(args) or ["shaped"])
     assert scoreboard.tag_goals("v.mp4", [], 12, 28) == ["shaped"]
     assert len(calls) == 1
