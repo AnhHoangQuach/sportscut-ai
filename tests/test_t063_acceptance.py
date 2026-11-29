@@ -65,7 +65,7 @@ def test_ac5_voice_share_calls_and_old_paths(monkeypatch):
 def test_ac6_shape_burst_and_unchanged_short_roar():
     r = spike(0.0, i100=10.0)
     burst = S(95, 107, 6.0, "p; voiced burst +10.0 dB", "goal", 0.3)
-    assert sb.shape_goals([burst], r, 200) == [S(88.0, 110.0, 6.0, burst.reason, "goal", 0.3)]
+    assert sb.shape_goals([burst], r, 200) == [S(80.0, 110.0, 6.0, burst.reason, "goal", 0.3)]
     quiet = S(95, 107, 6.0, "x", "goal", 0.3)
     assert sb.shape_goals([quiet], spike(0.0), 200) == [quiet]  # no run: not reshaped
     r[30:35] = 10.0
@@ -124,7 +124,7 @@ def test_ac11_readme_block():
     paras = [p for p in after.split("\n\n") if p.strip().startswith("Từ T-063,")]
     assert len(paras) == 1 and all(w in paras[0] for w in ("7,8 dB", "p95", "300–3000 Hz", "tạm thời"))
     (real,) = [l for l in after.splitlines() if l.startswith("Kết quả trên video thật của PO (IMG_3314):")]
-    assert CLIP.findall(after) == CLIP.findall(_cut_line())
+    assert CLIP.findall(after) == CLIP.findall([l for l in DECISIONS if "R-010 real-footage cut after T-0" in l][-1])
     assert all(w in after for w in ("labels.csv", "start,end,type", "python -m sportscut eval data/eval --json"))
     assert "Kết quả sau T-0" not in after and "Baseline đo trong T-055:" not in after
 @pytest.mark.skipif(shutil.which("git") is None, reason="git is required on PATH")
@@ -139,4 +139,5 @@ def test_ac12_spec_lines():
     assert t013[i + 1].startswith("Updated by T-059:") and t013[i + 2].startswith("Updated by T-057:")
     assert [l[:18] for l in t013[-3:]] == ["Updated by T-057: ", "Updated by T-058: ", "Updated by T-055: "]
     t058 = [l for l in (ROOT / "docs/superpowers/specs/2026-11-28-t-058-cut-each-goal-as-one-clip-design.md").read_text(encoding="utf-8").splitlines() if l.strip()]
-    assert t058[-1].startswith("Updated by T-063:") and "CONF_BURST" in t058[-1] and "shape_goals" in t058[-1]
+    (t63,) = [l for l in t058 if l.startswith("Updated by T-063:")]
+    assert "CONF_BURST" in t63 and "shape_goals" in t63

@@ -89,10 +89,30 @@ def test_burst_calls_voice_share_once_per_loud_candidate(monkeypatch):
 
 def test_shape_goals_widens_burst_goal():
     out = shape_goals([BURST], _spike(10.0), 200)
-    assert out == [Segment(88.0, 110.0, 6.0, "p; voiced burst +10.0 dB", "goal", 0.3)]
+    assert out == [Segment(80.0, 110.0, 6.0, "p; voiced burst +10.0 dB", "goal", 0.3)]
 
 
 def test_constants():
     assert scoreboard.BURST_DB == 7.8 and scoreboard.CONF_BURST == 0.3
     assert scoreboard.ROAR_DB == 6.0 and scoreboard.ROAR_SEC == 6
     assert scoreboard.VOICE_SHARE == 0.5
+
+
+def test_burst_goal_window_starts_20s_before_onset():
+    r = np.zeros(2317)
+    r[587] = 10.0
+    g = Segment(582, 594, 7.1, "audio peak z=7.1; voiced burst +8.3 dB", "goal", 0.3)
+    assert shape_goals([g], r, 2316.74) == [Segment(567.0, 597.0, 7.1, g.reason, "goal", 0.3)]
+
+
+@pytest.mark.parametrize("conf", [0.4, 0.9])
+def test_sustained_roar_goal_window_unchanged(conf):
+    r = np.zeros(2317)
+    r[580:588] = 10.0
+    (out,) = shape_goals([Segment(582, 594, 5.0, "r", "goal", conf)], r, 2316.74)
+    assert (out.start, out.end) == (568.0, 590.0)
+
+
+def test_goal_burst_before_constant():
+    assert scoreboard.GOAL_BURST_BEFORE == 20.0
+    assert (scoreboard.GOAL_BEFORE, scoreboard.GOAL_AFTER) == (12.0, 10.0)
