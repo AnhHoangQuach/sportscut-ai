@@ -189,6 +189,19 @@ def _run_frames(args: list[str], path: str | Path, width: int, height: int) -> n
     return np.frombuffer(result.stdout, np.uint8)[: n * frame].reshape(n, height, width, 3)
 
 
+def grab_frame(path: str | Path, t: float, width: int, dest: str | Path) -> Path:
+    """Write one JPEG at time t, scaled to `width`: an input seek (-ss before -i), never a full decode."""
+    p = Path(path)
+    if not p.is_file():
+        raise MediaError(f"media file not found: {path}")
+    args = [find_tool("ffmpeg"), "-v", "error", "-nostdin", "-y", "-ss", f"{t:.3f}", "-i", str(p),
+            "-frames:v", "1", "-vf", f"scale={width}:-2", "-q:v", "3", str(dest)]
+    result = subprocess.run(args, capture_output=True, check=False)
+    if result.returncode:
+        raise MediaError(f"ffmpeg failed for {path}: {_failure_detail(result.stderr, result.returncode)}")
+    return Path(dest)
+
+
 def cut_clip(path: str | Path, start: float, end: float, dest: str | Path) -> Path:
     p = Path(path)
     if not p.is_file():

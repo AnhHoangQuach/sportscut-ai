@@ -402,3 +402,11 @@ def test_find_font_real_fontconfig():
     except MediaError as exc:
         pytest.skip(str(exc))
     assert font.is_file()
+
+
+def test_grab_frame_single_seek(synthetic_video, tmp_path):
+    from sportscut.media import grab_frame, probe_size
+    dest = grab_frame(synthetic_video, 1.5, 480, tmp_path / "f.jpg")
+    assert dest == tmp_path / "f.jpg" and probe_size(dest)[0] == 480
+    with pytest.raises(MediaError, match=r"^media file not found"):
+        grab_frame(tmp_path / "missing.mp4", 0.0, 480, tmp_path / "g.jpg")

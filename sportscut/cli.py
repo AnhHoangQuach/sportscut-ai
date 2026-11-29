@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from sportscut import __version__
+from sportscut import diagnose
 from sportscut import eval_crop
 from sportscut import evaluate
 from sportscut import jersey
@@ -128,6 +129,13 @@ def main(argv: list[str] | None = None) -> int:
         "llm needs ANTHROPIC_API_KEY and the [llm] extra",
     )
     _add_match_options(cut_parser)
+    diagnose_parser = subparsers.add_parser("diagnose", help="list the goal-rule features of every audio candidate")
+    diagnose_parser.add_argument("video")
+    diagnose_parser.add_argument("--json", action="store_true")
+    diagnose_parser.add_argument(
+        "--frames", metavar="DIR", default=None,
+        help="also write 3 JPEGs (width 480) per candidate: peak-5 s, peak, peak+30 s",
+    )
     eval_player_parser = subparsers.add_parser("eval-player", help="evaluate player-touch detection")
     eval_player_parser.add_argument("directory")
     eval_player_parser.add_argument("--json", action="store_true")
@@ -379,6 +387,15 @@ def main(argv: list[str] | None = None) -> int:
         if args.meta and entries:
             print(Path(args.out) / publish.CAPTIONS_NAME)
             print(Path(args.out) / publish.REEL_NAME)
+        return 0
+
+    if args.command == "diagnose":
+        try:
+            report = diagnose.diagnose(args.video, frames_dir=args.frames)
+        except (ValueError, OSError, MediaError) as exc:
+            print(f"sportscut diagnose: error: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(report) if args.json else json.dumps(report, indent=2))
         return 0
 
     try:
