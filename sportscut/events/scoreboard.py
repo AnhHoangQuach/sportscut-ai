@@ -38,6 +38,7 @@ SECONDS_PER_CHANGE = 600  # assumption: <= ~1 real score change per 10 minutes
 BUSY_FRAC = 0.25  # flipping in > 25% of samples is a clock/pan, not a score
 GOAL_BEFORE = 12.0  # goal clip: build-up and shot before the roar onset
 GOAL_AFTER = 10.0  # ... and the celebration after it
+GOAL_BURST_BEFORE = 20.0  # T-064: on IMG_3314 the players shout 8 s after the ball goes in (onset 587 s vs goal 579 s), so a burst clip needs a longer build-up
 VOICE_LOW, VOICE_HIGH = 300.0, 3000.0
 VOICE_SHARE = 0.5  # T-063: real IMG_3314 voices 0.0-0.883 do not separate the goal; kept for wind/handling
 BURST_DB = 7.8  # T-063: IMG_3314 goal +8.27 dB over the match residual p95, best non-goal +7.33 dB
@@ -377,6 +378,12 @@ def _merge(group: list[Segment]) -> Segment:
     )
 
 
+def _goal_window(before: float, min_len: float, max_len: float) -> tuple[float, float]:
+    """Return (length, before) of a goal window: before + GOAL_AFTER, clamped to [min_len, max_len], before/after ratio kept."""
+    length = min(max(before + GOAL_AFTER, min_len), max_len)
+    return length, length * before / (before + GOAL_AFTER)
+
+
 def shape_goals(
     segments: list[Segment],
     residual: np.ndarray,
@@ -385,8 +392,8 @@ def shape_goals(
     max_len: float = 30,
 ) -> list[Segment]:
     """Give roar goals a build-up-to-celebration window, merge overlapping goals, drop non-goals they cover."""
-    length = min(max(GOAL_BEFORE + GOAL_AFTER, min_len), max_len)
-    before = length * GOAL_BEFORE / (GOAL_BEFORE + GOAL_AFTER)
+    roar_window = _goal_window(GOAL_BEFORE, min_len, max_len)
+    burst_window = _goal_window(GOAL_BURST_BEFORE, min_len, max_len)
     goals, others = [], []
     for segment in segments:
         if segment.event != "goal":
@@ -396,6 +403,7 @@ def shape_goals(
             _peak, left, right = _roar_bounds(residual, segment.start, segment.end)
             burst = segment.event_confidence == CONF_BURST and right > left
             if right - left >= ROAR_SEC or burst:
+                length, before = burst_window if burst else roar_window
                 start, end = place_window(float(left), length, duration, before)
                 segment = replace(segment, start=start, end=end)
         goals.append(segment)

@@ -58,3 +58,5 @@ The PM writes the spec from the T-062 numbers. Change the goal rule in sportscut
 
 - `docs/superpowers/specs/2026-11-23-t-013-tag-goals-from-scoreboard-region-changes-design.md`
 - `docs/superpowers/specs/2026-11-28-t-058-cut-each-goal-as-one-clip-design.md`
+
+Updated by T-064: the burst goal window is now [onset - GOAL_BURST_BEFORE (20 s), onset + 10] instead of the T-058 [onset - 12, onset + 10], because IMG_3314 players shout 8 s after the ball goes in.
